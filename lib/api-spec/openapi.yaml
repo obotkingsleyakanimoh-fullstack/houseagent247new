@@ -1,22 +1,39 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: HouseAgent247 API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: properties
+    description: Property listings
+  - name: profiles
+    description: User profiles
+  - name: kyc
+    description: KYC verification
+  - name: subscriptions
+    description: Subscriptions
+  - name: payments
+    description: Payment processing
+  - name: favorites
+    description: Favorites
+  - name: reviews
+    description: Reviews
+  - name: admin
+    description: Admin operations
+  - name: analytics
+    description: Analytics
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +41,871 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ---- PROPERTIES ----
+  /properties:
+    get:
+      operationId: listProperties
+      tags: [properties]
+      summary: List active properties
+      parameters:
+        - name: state
+          in: query
+          schema: { type: string }
+        - name: lga
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: purpose
+          in: query
+          schema: { type: string }
+        - name: min_price
+          in: query
+          schema: { type: integer }
+        - name: max_price
+          in: query
+          schema: { type: integer }
+        - name: bedrooms
+          in: query
+          schema: { type: integer }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer }
+        - name: limit
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: List of properties
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyListResponse"
+
+  /properties/featured:
+    get:
+      operationId: getFeaturedProperties
+      tags: [properties]
+      summary: Get featured/boosted properties for homepage
+      responses:
+        "200":
+          description: Featured properties
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Property"
+
+  /properties/{id}:
+    get:
+      operationId: getProperty
+      tags: [properties]
+      summary: Get a single property (public info)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Property details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /properties/{id}/unlock:
+    get:
+      operationId: getPropertyUnlocked
+      tags: [properties]
+      summary: Get property with full contact/address (requires auth + subscription)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Unlocked property
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyUnlocked"
+        "402":
+          description: Subscription required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ---- AGENT PROPERTIES ----
+  /agent/properties:
+    get:
+      operationId: listMyProperties
+      tags: [properties]
+      summary: List agent's own properties
+      responses:
+        "200":
+          description: Agent's properties
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Property"
+    post:
+      operationId: createProperty
+      tags: [properties]
+      summary: Create a new property listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PropertyInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: KYC required or limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /agent/properties/{id}:
+    patch:
+      operationId: updateProperty
+      tags: [properties]
+      summary: Update a property
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PropertyUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteProperty
+      tags: [properties]
+      summary: Delete a property
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  # ---- PROFILE ----
+  /profile:
+    get:
+      operationId: getMyProfile
+      tags: [profiles]
+      summary: Get current user's profile with role + subscription info
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    patch:
+      operationId: updateMyProfile
+      tags: [profiles]
+      summary: Update current user's profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+
+  # ---- KYC ----
+  /kyc:
+    get:
+      operationId: getMyKyc
+      tags: [kyc]
+      summary: Get current user's KYC status
+      responses:
+        "200":
+          description: KYC record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KycRecord"
+    post:
+      operationId: submitKyc
+      tags: [kyc]
+      summary: Submit KYC request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KycInput"
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KycRecord"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Phone already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ---- SUBSCRIPTIONS ----
+  /subscription:
+    get:
+      operationId: getMySubscription
+      tags: [subscriptions]
+      summary: Get current user's active subscription
+      responses:
+        "200":
+          description: Subscription info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+
+  /subscription/init:
+    post:
+      operationId: initSubscriptionPayment
+      tags: [payments]
+      summary: Initialize a Paystack payment for subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInit"
+      responses:
+        "200":
+          description: Paystack checkout URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentInitResponse"
+
+  /subscription/verify:
+    post:
+      operationId: verifySubscriptionPayment
+      tags: [payments]
+      summary: Verify payment and activate subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentVerify"
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentVerifyResponse"
+
+  # ---- FAVORITES ----
+  /favorites:
+    get:
+      operationId: listFavorites
+      tags: [favorites]
+      summary: List user's favorite properties
+      responses:
+        "200":
+          description: Favorites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Property"
+
+  /favorites/{propertyId}:
+    post:
+      operationId: addFavorite
+      tags: [favorites]
+      summary: Add a property to favorites
+      parameters:
+        - name: propertyId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+    delete:
+      operationId: removeFavorite
+      tags: [favorites]
+      summary: Remove from favorites
+      parameters:
+        - name: propertyId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Removed
+
+  # ---- REVIEWS ----
+  /reviews/agent/{agentId}:
+    get:
+      operationId: listAgentReviews
+      tags: [reviews]
+      summary: List reviews for an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+
+  /reviews:
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Submit a review for an agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  # ---- ANALYTICS ----
+  /analytics/agent:
+    get:
+      operationId: getAgentAnalytics
+      tags: [analytics]
+      summary: Get analytics summary for the agent's listings
+      responses:
+        "200":
+          description: Analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentAnalytics"
+
+  /analytics/property/{id}/view:
+    post:
+      operationId: recordPropertyView
+      tags: [analytics]
+      summary: Record a property view
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # ---- ADMIN ----
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get platform-wide stats
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/kyc:
+    get:
+      operationId: listPendingKyc
+      tags: [admin]
+      summary: List all pending KYC requests
+      responses:
+        "200":
+          description: KYC list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KycRecord"
+
+  /admin/kyc/{id}:
+    patch:
+      operationId: reviewKyc
+      tags: [admin]
+      summary: Approve or reject a KYC request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KycReview"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KycRecord"
+
+  /admin/properties:
+    get:
+      operationId: listAllProperties
+      tags: [admin]
+      summary: List all properties for moderation
+      responses:
+        "200":
+          description: All properties
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Property"
+
+  /admin/properties/{id}/verify:
+    patch:
+      operationId: adminVerifyProperty
+      tags: [admin]
+      summary: Verify or reject a property listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyAction"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+
+  /admin/users:
+    get:
+      operationId: listAllUsers
+      tags: [admin]
+      summary: List all users
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUser"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+
+    SuccessResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+
+    Property:
+      type: object
+      required: [id, title, price_naira, state, lga, address, bedrooms, bathrooms, type, purpose, status, agent_id, images, created_at]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        price_naira: { type: integer }
+        state: { type: string }
+        lga: { type: string }
+        lcda: { type: ["string", "null"] }
+        address: { type: string }
+        bedrooms: { type: integer }
+        bathrooms: { type: integer }
+        parking: { type: ["integer", "null"] }
+        furnished: { type: ["boolean", "null"] }
+        type: { type: string }
+        purpose: { type: string }
+        status: { type: string }
+        agent_id: { type: string }
+        agent_name: { type: ["string", "null"] }
+        agent_verified: { type: ["boolean", "null"] }
+        images: { type: array, items: { type: string } }
+        video_url: { type: ["string", "null"] }
+        views: { type: integer }
+        boosted: { type: boolean }
+        tier_rank: { type: integer }
+        verified: { type: boolean }
+        subscription_level: { type: string }
+        expires_at: { type: ["string", "null"] }
+        created_at: { type: string }
+        updated_at: { type: ["string", "null"] }
+
+    PropertyUnlocked:
+      type: object
+      required: [id, title, price_naira, state, lga, address, agent_phone, agent_whatsapp, bedrooms, bathrooms, type, purpose, images]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        price_naira: { type: integer }
+        state: { type: string }
+        lga: { type: string }
+        lcda: { type: ["string", "null"] }
+        address: { type: string }
+        full_address: { type: string }
+        agent_phone: { type: string }
+        agent_whatsapp: { type: ["string", "null"] }
+        agent_name: { type: ["string", "null"] }
+        bedrooms: { type: integer }
+        bathrooms: { type: integer }
+        type: { type: string }
+        purpose: { type: string }
+        images: { type: array, items: { type: string } }
+        video_url: { type: ["string", "null"] }
+        latitude: { type: ["number", "null"] }
+        longitude: { type: ["number", "null"] }
+
+    PropertyListResponse:
+      type: object
+      required: [properties, total, page, limit]
+      properties:
+        properties:
+          type: array
+          items:
+            $ref: "#/components/schemas/Property"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+
+    PropertyInput:
+      type: object
+      required: [title, price_naira, state, lga, address, bedrooms, bathrooms, type, purpose]
+      properties:
+        title: { type: string, minLength: 3 }
+        description: { type: string }
+        price_naira: { type: integer, minimum: 1000 }
+        state: { type: string }
+        lga: { type: string }
+        lcda: { type: string }
+        address: { type: string }
+        bedrooms: { type: integer, minimum: 0 }
+        bathrooms: { type: integer, minimum: 0 }
+        parking: { type: integer }
+        furnished: { type: boolean }
+        type: { type: string }
+        purpose: { type: string }
+        images: { type: array, items: { type: string } }
+        video_url: { type: string }
+
+    PropertyUpdate:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        price_naira: { type: integer }
+        state: { type: string }
+        lga: { type: string }
+        lcda: { type: string }
+        address: { type: string }
+        bedrooms: { type: integer }
+        bathrooms: { type: integer }
+        parking: { type: integer }
+        furnished: { type: boolean }
+        type: { type: string }
+        purpose: { type: string }
+        images: { type: array, items: { type: string } }
+        video_url: { type: string }
+        status: { type: string }
+
+    Profile:
+      type: object
+      required: [id, email, role]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        full_name: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        avatar_url: { type: ["string", "null"] }
+        agent_bio: { type: ["string", "null"] }
+        agent_verified: { type: boolean }
+        role: { type: string }
+        kyc_status: { type: ["string", "null"] }
+        subscription_plan: { type: ["string", "null"] }
+        subscription_expires_at: { type: ["string", "null"] }
+        listings_count: { type: integer }
+        created_at: { type: string }
+
+    ProfileUpdate:
+      type: object
+      properties:
+        full_name: { type: string }
+        phone: { type: string }
+        agent_bio: { type: string }
+        avatar_url: { type: string }
+
+    KycRecord:
+      type: object
+      required: [id, user_id, status, created_at]
+      properties:
+        id: { type: string }
+        user_id: { type: string }
+        full_name: { type: ["string", "null"] }
+        dob: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        state: { type: ["string", "null"] }
+        lga: { type: ["string", "null"] }
+        lcda: { type: ["string", "null"] }
+        address: { type: ["string", "null"] }
+        id_type: { type: ["string", "null"] }
+        id_image_url: { type: ["string", "null"] }
+        selfie_url: { type: ["string", "null"] }
+        status: { type: string }
+        rejection_reason: { type: ["string", "null"] }
+        created_at: { type: string }
+        updated_at: { type: ["string", "null"] }
+
+    KycInput:
+      type: object
+      required: [full_name, dob, phone, state, lga, address, id_type]
+      properties:
+        full_name: { type: string }
+        dob: { type: string }
+        phone: { type: string }
+        state: { type: string }
+        lga: { type: string }
+        lcda: { type: string }
+        address: { type: string }
+        id_type: { type: string }
+        id_image_url: { type: string }
+        selfie_url: { type: string }
+
+    KycReview:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+        rejection_reason: { type: string }
+
+    Subscription:
+      type: object
+      required: [plan, expires_at, active]
+      properties:
+        plan: { type: string }
+        expires_at: { type: ["string", "null"] }
+        active: { type: boolean }
+        listings_limit: { type: integer }
+        listings_used: { type: integer }
+        started_at: { type: ["string", "null"] }
+
+    PaymentInit:
+      type: object
+      required: [plan]
+      properties:
+        plan: { type: string }
+
+    PaymentInitResponse:
+      type: object
+      required: [url, reference]
+      properties:
+        url: { type: string }
+        reference: { type: string }
+
+    PaymentVerify:
+      type: object
+      required: [reference]
+      properties:
+        reference: { type: string }
+
+    PaymentVerifyResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        plan: { type: ["string", "null"] }
+        message: { type: ["string", "null"] }
+
+    Review:
+      type: object
+      required: [id, agent_id, reviewer_id, rating, created_at]
+      properties:
+        id: { type: string }
+        agent_id: { type: string }
+        reviewer_id: { type: string }
+        reviewer_name: { type: ["string", "null"] }
+        rating: { type: integer }
+        comment: { type: ["string", "null"] }
+        created_at: { type: string }
+
+    ReviewInput:
+      type: object
+      required: [agent_id, rating]
+      properties:
+        agent_id: { type: string }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string }
+
+    AgentAnalytics:
+      type: object
+      required: [total_views, active_listings, boosted_listings, total_listings]
+      properties:
+        total_views: { type: integer }
+        active_listings: { type: integer }
+        boosted_listings: { type: integer }
+        total_listings: { type: integer }
+        top_listing:
+          type: ["object", "null"]
+          properties:
+            id: { type: string }
+            title: { type: string }
+            views: { type: integer }
+            tier_rank: { type: integer }
+        listings_performance:
+          type: array
+          items:
+            type: object
+            required: [id, title, views, status, boosted]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              views: { type: integer }
+              status: { type: string }
+              boosted: { type: boolean }
+              tier_rank: { type: integer }
+
+    AdminStats:
+      type: object
+      required: [total_users, total_agents, total_listings, pending_kyc, active_subscriptions]
+      properties:
+        total_users: { type: integer }
+        total_agents: { type: integer }
+        total_listings: { type: integer }
+        pending_kyc: { type: integer }
+        active_subscriptions: { type: integer }
+        revenue_naira: { type: integer }
+
+    AdminUser:
+      type: object
+      required: [id, email, role, created_at]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        full_name: { type: ["string", "null"] }
+        role: { type: string }
+        kyc_status: { type: ["string", "null"] }
+        subscription_plan: { type: ["string", "null"] }
+        agent_verified: { type: boolean }
+        created_at: { type: string }
+
+    VerifyAction:
+      type: object
+      required: [verified]
+      properties:
+        verified: { type: boolean }
+        reason: { type: string }
