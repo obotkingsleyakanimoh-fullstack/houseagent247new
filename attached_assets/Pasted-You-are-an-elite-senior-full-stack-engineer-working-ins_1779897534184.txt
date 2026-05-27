@@ -1,0 +1,288 @@
+You are an elite senior full-stack engineer working inside my EXISTING React + Vite + Tailwind + Supabase real estate marketplace project called HouseAgent247.
+
+IMPORTANT:
+DO NOT rebuild the project from scratch.
+DO NOT change my existing UI design language.
+DO NOT break existing routing.
+DO NOT remove my current styling.
+DO NOT create unnecessary files.
+Continue from the existing architecture already inside the ZIP folder.
+
+Your task is to upgrade and complete the project professionally to production-level quality while preserving the luxury black-and-gold premium UI already created.
+
+Frontend:
+
+React
+TypeScript
+Vite
+TailwindCSS
+React Router
+Lucide React
+
+Backend:
+
+Supabase
+Authentication
+PostgreSQL
+Storage
+Row Level Security
+Realtime
+Policies
+
+Payments:
+
+Paystack
+
+The project already has:
+
+Google OAuth
+email/password auth
+renter role
+agent role
+
+DO NOT REBUILD AUTH.
+
+Instead:
+
+stabilize it
+remove all localStorage auth dependency
+make everything use Supabase
+ensure roles are stored correctly in profiles table
+ensure Google signup preserves role selected during signup
+
+These tables already exist:
+
+profiles
+subscriptions
+properties
+property_images
+reviews
+favorites
+property_unlocks
+property_views
+boosted_listings
+kyc_requests
+
+DO NOT recreate them unnecessarily.
+Instead connect the frontend properly to them.
+
+Take the existing project to about 90% production readiness.
+
+Fix and complete the entire agent dashboard system.
+
+The dashboard sidebar/hamburger should:
+
+stay persistent on desktop
+work smoothly on mobile
+not disappear unexpectedly
+feel like a real SaaS dashboard
+
+Dashboard sections:
+
+Dashboard overview
+Create Listing
+My Listings
+Analytics
+Subscription
+KYC Verification
+Reviews
+Settings
+Logout
+
+Remove remaining fake localStorage usage.
+
+Replace ALL:
+
+localStorage listings
+localStorage profile logic
+fake counters
+fake dashboard data
+
+with:
+
+real Supabase queries
+inserts
+updates
+deletes
+
+Use proper async architecture.
+
+Complete real property upload system.
+
+Features:
+
+upload property
+save to Supabase properties table
+upload multiple images
+upload videos
+save image URLs
+property expiration logic
+status system
+active/inactive listing logic
+listing analytics
+boosted listing support
+premium ranking logic
+
+Property form should support:
+
+title
+description
+price
+state
+lga
+lcda
+address
+bedrooms
+bathrooms
+parking
+furnished
+property type
+rent/sale
+images
+videos
+
+Image/video uploads should prefer:
+capture="environment"
+
+to encourage direct camera uploads.
+
+Implement complete subscription logic.
+
+Plans:
+FREE
+
+2 listings
+
+STANDARD
+
+₦5,000/month
+10 listings
+
+PREMIUM
+
+₦10,000/month
+20 listings
+boosted ranking
+
+ELITE
+
+₦15,000/month
+unlimited listings
+highest ranking
+
+Enforce listing limits properly.
+
+Complete KYC flow.
+
+Agent must submit:
+
+full name
+DOB
+phone
+address
+state
+LGA
+ID type
+ID image
+selfie
+
+Store uploads in Supabase storage.
+
+Prevent duplicate phone numbers.
+
+Agent cannot post listing until:
+
+KYC approved
+
+Build admin moderation dashboard.
+
+Admin should:
+
+approve KYC
+reject KYC
+approve listings
+remove scam listings
+manage subscriptions
+manage boosted listings
+monitor analytics
+
+Complete public listings page.
+
+Requirements:
+
+fetch real listings
+filtering
+searching
+sorting
+premium ranking
+boosted ranking
+pagination
+real property cards
+
+Property details page should:
+
+blur sensitive information
+hide exact address
+hide agent phone
+hide WhatsApp
+hide map
+
+Until renter pays/unlocks.
+
+Renter dashboard should support:
+
+favorites
+unlock history
+saved listings
+subscription status
+viewing requests
+
+Integrate Paystack for:
+
+renter unlock payments
+agent subscriptions
+boosted listing payments
+
+Real analytics:
+
+views
+unlock count
+property performance
+boosted performance
+top listings
+
+Use Supabase storage buckets:
+
+property-images
+property-videos
+avatars
+kyc-documents
+
+Requirements:
+
+production-level React architecture
+reusable hooks
+reusable components
+clean async handling
+loading states
+empty states
+error handling
+TypeScript-safe code
+scalable folder structure
+
+DO NOT:
+
+destroy existing UI
+replace styling system
+rebuild project from scratch
+remove my design language
+
+DO:
+
+preserve current visuals
+preserve luxury premium aesthetic
+extend existing architecture
+connect everything to Supabase properly
+make the platform functional and scalable
+
+Work intelligently through the existing ZIP project and progressively complete all missing systems professionally.
