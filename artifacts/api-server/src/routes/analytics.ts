@@ -10,36 +10,26 @@ router.get("/analytics/agent", requireAuth, async (req: AuthRequest, res) => {
 
   const { data: listings } = await supabaseAdmin
     .from("properties")
-    .select("id, title, views, status, boosted, tier_rank")
-    .eq("agent_id", userId)
+    .select("id, title, views, is_active, is_boosted, priority_level")
+    .eq("user_id", userId)
     .order("views", { ascending: false });
 
   const all = listings ?? [];
   const total_views = all.reduce((sum, p) => sum + (p.views ?? 0), 0);
-  const active_listings = all.filter((p) => p.status === "active").length;
-  const boosted_listings = all.filter((p) => p.boosted).length;
-  const top_listing = all.length > 0 ? all[0] : null;
+  const active = all.filter((p) => p.is_active);
+  const boosted = all.filter((p) => p.is_boosted);
+  const top = all[0] ?? null;
 
   res.json({
     total_views,
-    active_listings,
-    boosted_listings,
+    active_listings: active.length,
+    boosted_listings: boosted.length,
     total_listings: all.length,
-    top_listing: top_listing
-      ? {
-          id: top_listing.id,
-          title: top_listing.title,
-          views: top_listing.views ?? 0,
-          tier_rank: top_listing.tier_rank ?? 0,
-        }
-      : null,
+    top_listing: top ? { id: top.id, title: top.title, views: top.views ?? 0, tier_rank: top.priority_level ?? 0 } : null,
     listings_performance: all.map((p) => ({
-      id: p.id,
-      title: p.title,
-      views: p.views ?? 0,
-      status: p.status,
-      boosted: p.boosted ?? false,
-      tier_rank: p.tier_rank ?? 0,
+      id: p.id, title: p.title, views: p.views ?? 0,
+      status: p.is_active ? "active" : "pending",
+      boosted: p.is_boosted ?? false, tier_rank: p.priority_level ?? 0,
     })),
   });
 });
@@ -48,7 +38,24 @@ router.get("/analytics/agent", requireAuth, async (req: AuthRequest, res) => {
 router.post("/analytics/property/:id/view", async (req, res) => {
   const { id } = req.params;
 
-  await supabaseAdmin.rpc("increment_property_views", { property_id: id });
+  await supabaseAdmin
+    .from("properties")
+    .update({ views: supabaseAdmin.rpc("increment_property_views", { property_id: id }) as any })
+    .eq("id", id);
+
+  // Simple increment using raw update
+  const { data: prop } = await supabaseAdmin
+    .from("properties")
+    .select("views")
+    .eq("id", id)
+    .single();
+
+  if (prop) {
+    await supabaseAdmin
+      .from("properties")
+      .update({ views: (prop.views ?? 0) + 1 })
+      .eq("id", id);
+  }
 
   res.json({ ok: true });
 });

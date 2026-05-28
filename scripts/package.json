@@ -6,6 +6,8 @@
   "scripts": {
     "hello": "tsx ./src/hello.ts",
     "setup-db": "tsx ./src/setup-supabase-db.ts",
+    "migrate-db": "tsx ./src/migrate-supabase-db.ts",
+    "reset-schema": "tsx ./src/reset-schema.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
@@ -13,6 +15,8 @@
     "tsx": "catalog:"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.106.2"
+    "@supabase/supabase-js": "^2.106.2",
+    "@types/pg": "^8.20.0",
+    "pg": "^8.20.0"
   }
 }

@@ -1,0 +1,1 @@
+- [Supabase schema mapping](supabase-schema.md) — existing Supabase tables use different column names than what was designed; all routes adapted to match real schema.

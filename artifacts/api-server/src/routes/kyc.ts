@@ -4,10 +4,31 @@ import { requireAuth, type AuthRequest } from "../lib/auth";
 
 const router = Router();
 
+function mapKyc(k: any) {
+  return {
+    id: k.id,
+    user_id: k.user_id,
+    full_name: k.full_name ?? null,
+    dob: k.dob ?? null,
+    phone: k.phone ?? null,
+    state: k.state ?? null,
+    lga: k.lga ?? null,
+    lcda: null,
+    address: k.address ?? null,
+    id_type: k.id_type ?? null,
+    id_image_url: k.document_url ?? null,
+    selfie_url: k.selfie_url ?? null,
+    status: k.status ?? "pending",
+    rejection_reason: null,
+    created_at: k.created_at ?? new Date().toISOString(),
+    updated_at: k.reviewed_at ?? null,
+  };
+}
+
 // GET /kyc
 router.get("/kyc", requireAuth, async (req: AuthRequest, res) => {
   const { data, error } = await supabaseAdmin
-    .from("kyc_records")
+    .from("kyc_requests")
     .select("*")
     .eq("user_id", req.userId!)
     .order("created_at", { ascending: false })
@@ -20,25 +41,19 @@ router.get("/kyc", requireAuth, async (req: AuthRequest, res) => {
   }
 
   if (!data) {
-    res.json({
-      id: "",
-      user_id: req.userId!,
-      status: "none",
-      created_at: new Date().toISOString(),
-    });
+    res.json({ id: "", user_id: req.userId!, status: "none", created_at: new Date().toISOString() });
     return;
   }
 
-  res.json(data);
+  res.json(mapKyc(data));
 });
 
 // POST /kyc
 router.post("/kyc", requireAuth, async (req: AuthRequest, res) => {
   const userId = req.userId!;
 
-  // Check existing
   const { data: existing } = await supabaseAdmin
-    .from("kyc_records")
+    .from("kyc_requests")
     .select("id, status")
     .eq("user_id", userId)
     .maybeSingle();
@@ -48,18 +63,15 @@ router.post("/kyc", requireAuth, async (req: AuthRequest, res) => {
     return;
   }
 
-  const {
-    full_name, dob, phone, state, lga, lcda, address, id_type, id_image_url, selfie_url,
-  } = req.body;
+  const { full_name, dob, phone, state, lga, address, id_type, id_image_url, selfie_url } = req.body;
 
   if (!full_name || !dob || !phone || !state || !lga || !address || !id_type) {
     res.status(400).json({ error: "Missing required fields" });
     return;
   }
 
-  // Check phone uniqueness
   const { data: phoneCheck } = await supabaseAdmin
-    .from("kyc_records")
+    .from("kyc_requests")
     .select("id")
     .eq("phone", phone)
     .neq("user_id", userId)
@@ -71,37 +83,19 @@ router.post("/kyc", requireAuth, async (req: AuthRequest, res) => {
     return;
   }
 
-  const upsertData = {
+  const kycData = {
     user_id: userId,
-    full_name,
-    dob,
-    phone,
-    state,
-    lga,
-    lcda: lcda ?? null,
-    address,
-    id_type,
-    id_image_url: id_image_url ?? null,
+    full_name, dob, phone, state, lga, address, id_type,
+    document_url: id_image_url ?? null,
     selfie_url: selfie_url ?? null,
     status: "pending",
-    rejection_reason: null,
-    updated_at: new Date().toISOString(),
   };
 
   let result;
   if (existing) {
-    result = await supabaseAdmin
-      .from("kyc_records")
-      .update(upsertData)
-      .eq("id", existing.id)
-      .select()
-      .single();
+    result = await supabaseAdmin.from("kyc_requests").update(kycData).eq("id", existing.id).select().single();
   } else {
-    result = await supabaseAdmin
-      .from("kyc_records")
-      .insert(upsertData)
-      .select()
-      .single();
+    result = await supabaseAdmin.from("kyc_requests").insert(kycData).select().single();
   }
 
   if (result.error) {
@@ -109,13 +103,7 @@ router.post("/kyc", requireAuth, async (req: AuthRequest, res) => {
     return;
   }
 
-  // Update profile kyc_status
-  await supabaseAdmin
-    .from("profiles")
-    .update({ kyc_status: "pending" })
-    .eq("id", userId);
-
-  res.status(201).json(result.data);
+  res.status(201).json(mapKyc(result.data));
 });
 
 export default router;

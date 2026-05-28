@@ -1,6 +1,6 @@
-# [Project name]
+# HouseAgent247
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A luxury black-and-gold Nigerian real estate marketplace connecting renters with verified agents across Lagos & Nigeria.
 
 ## Run & Operate
 
